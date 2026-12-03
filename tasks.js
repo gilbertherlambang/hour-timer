@@ -38,8 +38,8 @@ function saveTasks() {
 }
 
 // New top-level tasks go to the top of the list; subtasks are added after their siblings
-function addTask(list, title, notes, parentId, today) {
-  const task = { id: uid(), title, notes, today: !!today, done: false, parentId: parentId || null, createdAt: Date.now() };
+function addTask(list, title, notes, parentId, today, pending) {
+  const task = { id: uid(), title, notes, today: !!today, pending: !!pending, done: false, parentId: parentId || null, createdAt: Date.now() };
   if (parentId) list.tasks.push(task);
   else list.tasks.unshift(task);
 }
@@ -48,6 +48,13 @@ function fireIcon() {
   const span = el("span", "fire-icon");
   span.innerHTML =
     '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>';
+  return span;
+}
+
+function clockIcon() {
+  const span = el("span", "fire-icon");
+  span.innerHTML =
+    '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>';
   return span;
 }
 
@@ -172,20 +179,35 @@ function buildEditor(list, task, parentId) {
   const save = el("button", "primary-btn", "Save");
   save.type = "submit";
   actions.append(cancel, save);
-  let isToday = !!(task && task.today);
-  const fire = el("button", "fire-btn" + (isToday ? " on" : ""));
-  fire.type = "button";
-  fire.title = "Due today";
-  fire.setAttribute("aria-label", "Mark as due today");
-  fire.setAttribute("aria-pressed", String(isToday));
-  fire.appendChild(fireIcon());
-  fire.addEventListener("click", () => {
-    isToday = !isToday;
-    fire.classList.toggle("on", isToday);
-    fire.setAttribute("aria-pressed", String(isToday));
-  });
-  const titleRow = el("div", "title-row");
-  titleRow.append(title, fire);
+  const toggles = [];
+  const statusToggle = (cls, label, icon, key) => {
+    const b = el("button", "fire-btn " + cls);
+    b.type = "button";
+    b.title = label;
+    b.setAttribute("aria-label", label);
+    b.appendChild(icon());
+    b.dataset.key = key;
+    b.addEventListener("click", () => {
+      // Only one status can be selected at a time
+      status = status === key ? null : key;
+      sync();
+    });
+    toggles.push(b);
+    return b;
+  };
+  let status = task && task.today ? "today" : task && task.pending ? "pending" : null;
+  const sync = () =>
+    toggles.forEach((b) => {
+      b.classList.toggle("on", status === b.dataset.key);
+      b.setAttribute("aria-pressed", String(status === b.dataset.key));
+    });
+  const fire = statusToggle("today", "Due today", fireIcon, "today");
+  const clock = statusToggle("pending", "Pending", clockIcon, "pending");
+  sync();
+  const statusBox = el("div", "editor-status");
+  statusBox.append(fire, clock);
+  actions.prepend(statusBox);
+  const titleRow = title;
   form.append(titleRow, notes, actions);
 
   const close = () => {
@@ -206,9 +228,10 @@ function buildEditor(list, task, parentId) {
     if (task) {
       task.title = t;
       task.notes = notes.value.trim();
-      task.today = isToday;
+      task.today = status === "today";
+      task.pending = status === "pending";
     } else {
-      addTask(list, t, notes.value.trim(), parentId, isToday);
+      addTask(list, t, notes.value.trim(), parentId, status === "today", status === "pending");
     }
     saveTasks();
     editor = null;
@@ -239,29 +262,31 @@ function buildTaskRow(list, task) {
     renderTasks();
   });
 
-  const toggleToday = () => {
-    task.today = !task.today;
-    saveTasks();
-    renderTasks();
-  };
-  let todayBadge = null;
   const actions = el("div", "task-actions");
+  const status = el("div", "task-status");
   if (!task.done) {
-    const fire = el("button", "fire-btn" + (task.today ? " on" : ""));
-    fire.type = "button";
-    fire.title = task.today ? "Remove due today" : "Mark as due today";
-    fire.setAttribute("aria-label", fire.title);
-    fire.appendChild(fireIcon());
-    if (task.today) {
-      fire.appendChild(el("span", "fire-label", "Today"));
-      todayBadge = fire;
-    } else {
-      actions.appendChild(fire);
-    }
-    fire.addEventListener("click", (e) => {
-      e.stopPropagation();
-      toggleToday();
+    [
+      ["today", "due today", "Today", fireIcon],
+      ["pending", "pending", "Pending", clockIcon],
+    ].forEach(([key, what, text, icon]) => {
+      const btn = el("button", "fire-btn " + key + (task[key] ? " on" : ""));
+      btn.type = "button";
+      btn.title = task[key] ? "Remove " + what : "Mark as " + what;
+      btn.setAttribute("aria-label", btn.title);
+      btn.appendChild(icon());
+      if (task[key]) btn.appendChild(el("span", "fire-label", text));
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const next = !task[key];
+        task.today = false;
+        task.pending = false;
+        task[key] = next;
+        saveTasks();
+        renderTasks();
+      });
+      status.appendChild(btn);
     });
+    if (task.today || task.pending) status.classList.add("has-status");
   }
   if (!task.parentId && !task.done) {
     actions.appendChild(
@@ -278,7 +303,7 @@ function buildTaskRow(list, task) {
       renderTasks();
     })
   );
-  if (todayBadge) body.appendChild(todayBadge);
+  if (!task.done) body.appendChild(status);
   row.append(check, body, actions);
 
   row.dataset.id = task.id;

@@ -784,8 +784,31 @@ tbody tr:last-child td {
 
 .editor-actions {
   display: flex;
+  align-items: center;
   justify-content: flex-end;
   gap: 8px;
+}
+
+.editor-status {
+  display: flex;
+  gap: 4px;
+  margin-right: auto;
+}
+
+.editor-status .fire-btn {
+  padding: 8px;
+}
+
+.editor-status .fire-btn:not(.on):hover {
+  color: var(--muted);
+}
+
+.editor-status .fire-btn.pending.on:hover {
+  color: #6ea8fe;
+}
+
+.editor-status .fire-btn.today.on:hover {
+  color: #f5c542;
 }
 
 .completed-toggle {
@@ -939,8 +962,29 @@ tbody tr:last-child td {
   display: block;
 }
 
-.task-body .fire-btn {
+.task-status {
+  display: none;
+  gap: 6px;
   margin-top: 4px;
+}
+
+.task-row:hover .task-status,
+.task-row:focus-within .task-status,
+.task-status.has-status {
+  display: flex;
+}
+
+/* Unmarked statuses only show while hovering the row */
+.task-status .fire-btn:not(.on) {
+  display: none;
+}
+
+.task-row:hover .task-status .fire-btn:not(.on),
+.task-row:focus-within .task-status .fire-btn:not(.on) {
+  display: inline-flex;
+}
+
+.task-body .fire-btn {
   padding: 2px 8px 2px 0;
 }
 
@@ -972,6 +1016,11 @@ tbody tr:last-child td {
   color: #f5c542;
 }
 
+.fire-btn.pending:hover,
+.fire-btn.pending.on {
+  color: #6ea8fe;
+}
+
 .title-row {
   display: flex;
   align-items: center;
@@ -988,7 +1037,8 @@ tbody tr:last-child td {
 }
 
 /* In the form the icon must read as on/off even while the pointer is still over it */
-.title-row .fire-btn:not(.on):hover {
+.title-row .fire-btn:not(.on):hover,
+.title-row .fire-btn.pending:not(.on):hover {
   color: var(--muted);
 }
 
