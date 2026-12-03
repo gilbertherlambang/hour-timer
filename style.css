@@ -30,6 +30,28 @@ body {
   margin: 0 auto;
 }
 
+.title-line {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.today-summary {
+  font-size: 13px;
+  font-weight: 600;
+  padding: 3px 10px;
+  border-radius: 999px;
+  color: var(--success);
+  background: rgba(61, 214, 140, 0.14);
+  border: 1px solid rgba(61, 214, 140, 0.4);
+}
+
+.today-summary[hidden] {
+  display: none;
+}
+
 header h1 {
   margin: 0 0 4px;
   font-size: 28px;
@@ -926,23 +948,6 @@ tbody tr:last-child td {
   gap: 8px;
   flex: 1;
   min-width: 0;
-}
-
-.list-percent {
-  font-size: 13px;
-  font-weight: 600;
-}
-
-.list-percent.low {
-  color: var(--muted);
-}
-
-.list-percent.mid {
-  color: #f5c542;
-}
-
-.list-percent.high {
-  color: var(--success);
 }
 
 /* --- Due today (fire) --- */

@@ -116,12 +116,6 @@ function dropList(toSection, targetId, after) {
   renderTasks();
 }
 
-function listPercent(list) {
-  const total = list.tasks.length;
-  const done = list.tasks.filter((t) => t.done).length;
-  return { total, done, pct: total ? Math.round((done / total) * 100) : 0 };
-}
-
 // Move a task next to targetId in toList. A top-level task takes its subtasks along. Dropping next to a
 // subtask makes the moved subtask a sibling of it; next to a top-level task makes it top-level. No targetId
 // appends to the end as a top-level task.
@@ -456,11 +450,8 @@ function buildListCard(list, section) {
     clearDropMarks();
   });
 
-  const { total, done, pct } = listPercent(list);
   const titleBox = el("div", "task-card-titlebox");
-  const percent = el("span", "list-percent " + (pct > 70 ? "high" : pct > 30 ? "mid" : "low"), pct + "%");
-  percent.title = `${done} of ${total} tasks completed`;
-  titleBox.append(makeRenamable(el("h3", "task-card-title", list.name), list.name, (n) => (list.name = n)), percent);
+  titleBox.append(makeRenamable(el("h3", "task-card-title", list.name), list.name, (n) => (list.name = n)));
   head.appendChild(titleBox);
   const menuWrap = el("div", "menu-wrap");
   menuWrap.appendChild(
@@ -628,7 +619,32 @@ function buildSection(section) {
   return box;
 }
 
+// Green label beside the app title: "Today" tasks completed today out of all that count for today
+function updateTodaySummary() {
+  const label = document.getElementById("today-summary");
+  if (!label) return;
+  const startOfDay = new Date().setHours(0, 0, 0, 0);
+  let total = 0;
+  let done = 0;
+  sections.forEach((s) =>
+    s.lists.forEach((l) =>
+      l.tasks.forEach((t) => {
+        if (!t.today) return;
+        if (!t.done) total++;
+        else if (t.completedAt >= startOfDay) {
+          total++;
+          done++;
+        }
+      })
+    )
+  );
+  label.hidden = total === 0;
+  label.textContent = `${total ? Math.round((done / total) * 100) : 0}% completed`;
+  label.title = `${done} of ${total} tasks due today completed`;
+}
+
 function renderTasks() {
+  updateTodaySummary();
   taskBoard.innerHTML = "";
   sections.forEach((s) => taskBoard.appendChild(buildSection(s)));
 }
