@@ -231,7 +231,7 @@ function buildEditor(list, task, parentId) {
     editor = null;
     renderTasks();
   });
-  setTimeout(() => title.focus(), 0);
+  setTimeout(() => title.focus({ preventScroll: true }), 0);
   return form;
 }
 
@@ -608,6 +608,7 @@ function buildSection(section) {
 
   if (!section.collapsed) {
     const row = el("div", "section-lists");
+    row.dataset.sectionId = section.id;
     section.lists.forEach((list) => row.appendChild(buildListCard(list, section)));
     const add = el("button", "new-list-col", "+");
     add.type = "button";
@@ -643,10 +644,22 @@ function updateTodaySummary() {
   label.title = `${done} of ${total} tasks due today completed`;
 }
 
+// Re-rendering rebuilds the board, so remember scroll positions (page and each horizontal list row)
+// and put them back, otherwise the view jumps back to the first list
 function renderTasks() {
   updateTodaySummary();
+  const pageX = window.scrollX;
+  const pageY = window.scrollY;
+  const rowScroll = {};
+  taskBoard.querySelectorAll(".section-lists").forEach((r) => {
+    rowScroll[r.dataset.sectionId] = r.scrollLeft;
+  });
   taskBoard.innerHTML = "";
   sections.forEach((s) => taskBoard.appendChild(buildSection(s)));
+  taskBoard.querySelectorAll(".section-lists").forEach((r) => {
+    if (rowScroll[r.dataset.sectionId]) r.scrollLeft = rowScroll[r.dataset.sectionId];
+  });
+  window.scrollTo(pageX, pageY);
 }
 
 document.addEventListener("click", () => {
