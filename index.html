@@ -14,11 +14,15 @@
         <span id="today-summary" class="today-summary" hidden></span>
       </div>
       <p class="subtitle">Time your work with timers and plan your week and month with task lists.</p>
-      <nav class="tabs" role="tablist">
-        <button class="tab active" role="tab" data-tab="timer" aria-selected="true">Timer</button>
-        <button class="tab" role="tab" data-tab="tasks" aria-selected="false">Tasks</button>
-      </nav>
     </header>
+
+    <div class="app-layout">
+      <aside id="goal-side" class="goal-side"></aside>
+      <main class="app-main">
+        <nav class="tabs" role="tablist">
+          <button class="tab active" role="tab" data-tab="tasks" aria-selected="true">Tasks</button>
+          <button class="tab" role="tab" data-tab="timer" aria-selected="false">Timer</button>
+        </nav>
 
     <div id="view-timer">
 
@@ -49,6 +53,8 @@
 
     <div id="view-tasks" hidden>
       <div id="task-board" class="task-board"></div>
+    </div>
+      </main>
     </div>
   </div>
 

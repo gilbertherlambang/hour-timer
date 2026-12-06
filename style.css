@@ -451,7 +451,7 @@ tbody tr:last-child td {
   display: flex;
   gap: 4px;
   border-bottom: 1px solid var(--panel-border);
-  margin: -8px 0 20px;
+  margin: 0 0 20px;
 }
 
 .tab {
@@ -521,7 +521,7 @@ tbody tr:last-child td {
   background: var(--panel);
   border: 1px solid var(--panel-border);
   border-radius: var(--radius);
-  padding: 14px 16px 16px;
+  padding: 20px 16px;
 }
 
 .section-head {
@@ -857,8 +857,8 @@ tbody tr:last-child td {
 
 
 .board-section.collapsed {
-  padding-top: 8px;
-  padding-bottom: 8px;
+  padding-top: 20px;
+  padding-bottom: 20px;
 }
 
 .board-section.collapsed .section-head {
@@ -1049,4 +1049,191 @@ tbody tr:last-child td {
 
 .task-row.sub.drop-wide::before {
   left: -30px;
+}
+
+/* --- Yearly / Quarterly cards (left column) --- */
+
+.app-layout {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+.goal-side {
+  flex: 0 0 280px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.goal-side .goal-group {
+  margin: 0;
+}
+
+.app-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.goal-group {
+  display: flex;
+  flex-direction: column;
+  max-height: 480px;
+}
+
+.goal-cards {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  min-height: 56px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.goal-card {
+  position: relative;
+  background: #10131a;
+  border: 1px solid var(--panel-border);
+  border-radius: 8px;
+  padding: 10px 12px;
+  cursor: grab;
+}
+
+.goal-card:hover {
+  border-color: var(--accent);
+}
+
+.goal-card.dragging {
+  opacity: 0.4;
+}
+
+.goal-card-title {
+  font-size: 14px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+  padding-right: 22px;
+}
+
+.goal-card-notes {
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--muted);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.goal-del {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  opacity: 0;
+  transition: opacity 0.12s ease;
+}
+
+.goal-card:hover .goal-del,
+.goal-del:focus-visible {
+  opacity: 1;
+}
+
+.goal-empty {
+  color: var(--muted);
+  font-size: 13px;
+  padding: 4px;
+}
+
+.goal-form {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.goal-notes {
+  resize: vertical;
+  font-family: inherit;
+}
+
+.goal-card.goal-before::before,
+.goal-card.goal-after::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--accent);
+}
+
+.goal-card.goal-before::before {
+  top: -5.5px;
+}
+
+.goal-card.goal-after::before {
+  bottom: -5.5px;
+}
+
+.goal-group.goal-drop {
+  border-color: var(--accent);
+}
+
+@media (max-width: 800px) {
+  .app-layout {
+    flex-direction: column;
+  }
+
+  .goal-side,
+  .app-main {
+    flex: none;
+    width: 100%;
+  }
+}
+
+.goal-head {
+  cursor: grab;
+}
+
+.goal-head.pinned {
+  cursor: default;
+}
+
+.goal-group.dragging-group {
+  opacity: 0.4;
+}
+
+.goal-group {
+  position: relative;
+}
+
+.goal-group.group-before::before,
+.goal-group.group-after::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--accent);
+}
+
+.goal-group.group-before::before {
+  top: -10.5px;
+}
+
+.goal-group.group-after::before {
+  bottom: -10.5px;
+}
+
+.add-card-btn {
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+  flex-shrink: 0;
+}
+
+.add-card-btn svg {
+  display: block;
 }

@@ -598,12 +598,7 @@ function buildSection(section) {
   const openCount = section.lists.reduce((n, l) => n + l.tasks.filter((x) => !x.done).length, 0);
   head.append(toggle, makeRenamable(el("h2", "section-title", section.name), section.name, (n) => (section.name = n)), el("span", "section-count", String(openCount)));
 
-  const spacer = el("span", "spacer");
-  const addList = el("button", "ghost-btn", "+ New list");
-  addList.type = "button";
-  addList.addEventListener("click", () => addListTo(section));
-
-  head.append(spacer, addList);
+  head.appendChild(el("span", "spacer"));
   box.appendChild(head);
 
   if (!section.collapsed) {
@@ -618,6 +613,230 @@ function buildSection(section) {
     box.appendChild(row);
   }
   return box;
+}
+
+// --- Yearly / Quarterly cards (left column): cards hold only a title and a description ---
+
+const GOALS_KEY = "timerapp.goals";
+const goalSide = document.getElementById("goal-side");
+let goals = loadJSON(GOALS_KEY, null) || [{ id: uid(), name: "Yearly", cards: [] }];
+// Older saves named these "Quarterly" / "Q1 card" etc.; the quarters are now just Q1 to Q4
+goals.forEach((g) => {
+  if (g.name === "Quarterly") g.name = "Q1";
+  g.name = g.name.replace(/^(Q[1-4]) card$/, "$1");
+});
+["Q1", "Q2", "Q3", "Q4"].forEach((name) => {
+  if (!goals.some((g) => g.name === name)) goals.push({ id: uid(), name, cards: [] });
+});
+// Yearly always stays first; only the quarters can be moved
+const yearly = goals.find((g) => g.name === "Yearly");
+if (yearly) goals.splice(0, 0, ...goals.splice(goals.indexOf(yearly), 1));
+let goalEditor = null; // { groupId, cardId } while a form is open (cardId null = new card)
+let goalDrag = null; // { groupId, cardId }
+let groupDrag = null; // id of the Yearly/Q section being dragged
+
+function saveGoals() {
+  localStorage.setItem(GOALS_KEY, JSON.stringify(goals));
+}
+
+function clearGoalMarks() {
+  goalSide.querySelectorAll(".goal-before, .goal-after, .goal-drop, .group-before, .group-after").forEach((n) => n.classList.remove("goal-before", "goal-after", "goal-drop", "group-before", "group-after"));
+}
+
+function moveGoalCard(toGroup, targetId, after) {
+  const from = goals.find((g) => g.id === goalDrag.groupId);
+  const card = from && from.cards.find((c) => c.id === goalDrag.cardId);
+  if (!card || targetId === card.id) return;
+  from.cards.splice(from.cards.indexOf(card), 1);
+  let index = toGroup.cards.length;
+  if (targetId) {
+    index = toGroup.cards.findIndex((c) => c.id === targetId);
+    if (index < 0) index = toGroup.cards.length;
+    else if (after) index++;
+  }
+  toGroup.cards.splice(index, 0, card);
+  saveGoals();
+}
+
+function buildGoalForm(group, card) {
+  const form = el("form", "goal-form");
+  const title = el("input", "task-input");
+  title.placeholder = "Title";
+  title.maxLength = 120;
+  title.value = card ? card.title : "";
+  const notes = el("textarea", "task-input notes goal-notes");
+  notes.placeholder = "Description";
+  notes.rows = 3;
+  notes.value = card ? card.notes : "";
+  const actions = el("div", "editor-actions");
+  const cancel = el("button", "ghost-btn", "Cancel");
+  cancel.type = "button";
+  const save = el("button", "primary-btn", "Save");
+  save.type = "submit";
+  actions.append(cancel, save);
+  form.append(title, notes, actions);
+  const close = () => {
+    goalEditor = null;
+    renderGoals();
+  };
+  cancel.addEventListener("click", close);
+  form.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") close();
+  });
+  form.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const t = title.value.trim();
+    if (!t) return close();
+    if (card) {
+      card.title = t;
+      card.notes = notes.value.trim();
+    } else {
+      group.cards.unshift({ id: uid(), title: t, notes: notes.value.trim() });
+    }
+    saveGoals();
+    close();
+  });
+  setTimeout(() => title.focus({ preventScroll: true }), 0);
+  return form;
+}
+
+function buildGoalGroup(group) {
+  const box = el("section", "board-section goal-group");
+  const head = el("div", "section-head");
+  head.append(el("h2", "section-title", group.name), el("span", "section-count", String(group.cards.length)), el("span", "spacer"));
+  // The header is the handle for moving a whole section (Yearly, Q1 to Q4) up or down
+  const pinned = group.name === "Yearly";
+  head.draggable = !pinned;
+  head.classList.add("goal-head");
+  if (pinned) head.classList.add("pinned");
+  head.addEventListener("dragstart", (e) => {
+    groupDrag = group.id;
+    e.dataTransfer.effectAllowed = "move";
+    e.dataTransfer.setData("text/plain", group.id);
+    setTimeout(() => box.classList.add("dragging-group"), 0);
+  });
+  head.addEventListener("dragend", () => {
+    groupDrag = null;
+    box.classList.remove("dragging-group");
+    clearGoalMarks();
+  });
+  const add = el("button", "ghost-btn add-card-btn");
+  add.type = "button";
+  add.innerHTML =
+    '<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" fill="currentColor" viewBox="0 0 256 256" aria-hidden="true"><path d="M228,128a12,12,0,0,1-12,12H140v76a12,12,0,0,1-24,0V140H40a12,12,0,0,1,0-24h76V40a12,12,0,0,1,24,0v76h76A12,12,0,0,1,228,128Z"></path></svg>';
+  add.title = "Add card";
+  add.setAttribute("aria-label", "Add card");
+  add.addEventListener("click", () => {
+    goalEditor = { groupId: group.id, cardId: null };
+    renderGoals();
+  });
+  head.appendChild(add);
+  box.appendChild(head);
+
+  const list = el("div", "goal-cards");
+  if (goalEditor && goalEditor.groupId === group.id && !goalEditor.cardId) list.appendChild(buildGoalForm(group, null));
+  group.cards.forEach((card) => {
+    if (goalEditor && goalEditor.cardId === card.id) {
+      list.appendChild(buildGoalForm(group, card));
+      return;
+    }
+    const node = el("div", "goal-card");
+    node.draggable = true;
+    node.dataset.id = card.id;
+    node.appendChild(el("div", "goal-card-title", card.title));
+    if (card.notes) node.appendChild(el("div", "goal-card-notes", card.notes));
+    const del = el("button", "task-icon-btn goal-del", "✕");
+    del.type = "button";
+    del.title = "Delete card";
+    del.setAttribute("aria-label", "Delete card");
+    del.addEventListener("click", (e) => {
+      e.stopPropagation();
+      group.cards = group.cards.filter((c) => c.id !== card.id);
+      saveGoals();
+      renderGoals();
+    });
+    node.appendChild(del);
+    node.addEventListener("click", () => {
+      goalEditor = { groupId: group.id, cardId: card.id };
+      renderGoals();
+    });
+    node.addEventListener("dragstart", (e) => {
+      goalDrag = { groupId: group.id, cardId: card.id };
+      e.dataTransfer.effectAllowed = "move";
+      e.dataTransfer.setData("text/plain", card.id);
+      setTimeout(() => node.classList.add("dragging"), 0);
+    });
+    node.addEventListener("dragend", () => {
+      goalDrag = null;
+      node.classList.remove("dragging");
+      clearGoalMarks();
+    });
+    node.addEventListener("dragover", (e) => {
+      if (!goalDrag || goalDrag.cardId === card.id) return;
+      e.preventDefault();
+      e.stopPropagation();
+      const r = node.getBoundingClientRect();
+      const after = e.clientY > r.top + r.height / 2;
+      clearGoalMarks();
+      box.classList.add("goal-drop");
+      node.classList.add(after ? "goal-after" : "goal-before");
+    });
+    node.addEventListener("drop", (e) => {
+      if (!goalDrag) return;
+      e.preventDefault();
+      e.stopPropagation();
+      const r = node.getBoundingClientRect();
+      moveGoalCard(group, card.id, e.clientY > r.top + r.height / 2);
+      goalDrag = null;
+      renderGoals();
+    });
+    list.appendChild(node);
+  });
+  if (!group.cards.length && !goalEditor) list.appendChild(el("div", "goal-empty", "No cards yet"));
+  // Dropping on the empty space of a group puts the card at the end
+  box.addEventListener("dragover", (e) => {
+    if (groupDrag) {
+      if (groupDrag === group.id) return;
+      e.preventDefault();
+      const r = box.getBoundingClientRect();
+      clearGoalMarks();
+      const below = pinned || e.clientY > r.top + r.height / 2;
+      box.classList.add(below ? "group-after" : "group-before");
+      return;
+    }
+    if (!goalDrag) return;
+    e.preventDefault();
+    clearGoalMarks();
+    box.classList.add("goal-drop");
+  });
+  box.addEventListener("drop", (e) => {
+    if (groupDrag) {
+      if (groupDrag === group.id) return;
+      e.preventDefault();
+      const r = box.getBoundingClientRect();
+      const moved = goals.find((g) => g.id === groupDrag);
+      goals.splice(goals.indexOf(moved), 1);
+      let index = goals.indexOf(group);
+      if (pinned || e.clientY > r.top + r.height / 2) index++;
+      goals.splice(index, 0, moved);
+      groupDrag = null;
+      saveGoals();
+      renderGoals();
+      return;
+    }
+    if (!goalDrag) return;
+    e.preventDefault();
+    moveGoalCard(group, null, true);
+    goalDrag = null;
+    renderGoals();
+  });
+  box.appendChild(list);
+  return box;
+}
+
+function renderGoals() {
+  goalSide.innerHTML = "";
+  goals.forEach((g) => goalSide.appendChild(buildGoalGroup(g)));
 }
 
 // Green label beside the app title: "Today" tasks completed today out of all that count for today
@@ -670,7 +889,8 @@ document.addEventListener("click", () => {
 });
 
 renderTasks();
+renderGoals();
 try {
   const saved = localStorage.getItem("timerapp.tab");
-  if (saved === "tasks") setTab("tasks");
+  if (saved !== "timer") setTab("tasks");
 } catch (e) {}
