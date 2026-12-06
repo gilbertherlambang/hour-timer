@@ -12,7 +12,7 @@ const activeEmpty = document.getElementById("active-empty");
 const historyFilters = document.getElementById("history-filters");
 const historyGroups = document.getElementById("history-groups");
 const historyEmpty = document.getElementById("history-empty");
-const HISTORY_PAGE_SIZE = 4;
+const HISTORY_PAGE_SIZE = 3;
 const toast = document.getElementById("toast");
 const alarmSound = document.getElementById("alarm-sound");
 
@@ -353,40 +353,43 @@ function renderActive() {
   });
 }
 
-function buildHistoryTable(entries) {
-  const table = document.createElement("table");
-  const thead = document.createElement("thead");
-  thead.innerHTML = "<tr><th>Duration</th><th>Started</th><th>Ended</th><th>Status</th></tr>";
-  const tbody = document.createElement("tbody");
+// History entries as stacked cards: status, duration, then when it started and ended
+function buildHistoryList(entries) {
+  const list = document.createElement("ul");
+  list.className = "history-list";
 
   entries.forEach((entry) => {
-    const tr = document.createElement("tr");
+    const card = document.createElement("li");
+    card.className = "history-card";
 
-    const durationTd = document.createElement("td");
-    durationTd.textContent = formatDuration(entry.durationMinutes);
-
-    const startedTd = document.createElement("td");
-    startedTd.textContent = formatDateTime(entry.startedAt);
-
-    const endedTd = document.createElement("td");
-    endedTd.textContent = formatDateTime(entry.endedAt);
-
-    const statusTd = document.createElement("td");
     const badge = document.createElement("span");
     badge.className = `status-badge ${entry.status === "completed" ? "status-completed" : "status-stopped"}`;
     badge.textContent = entry.status === "completed" ? "Completed" : "Stopped early";
-    statusTd.appendChild(badge);
 
-    tr.appendChild(durationTd);
-    tr.appendChild(startedTd);
-    tr.appendChild(endedTd);
-    tr.appendChild(statusTd);
-    tbody.appendChild(tr);
+    const duration = document.createElement("div");
+    duration.className = "history-duration";
+    duration.textContent = formatDuration(entry.durationMinutes);
+
+    const field = (label, value) => {
+      const row = document.createElement("div");
+      row.className = "history-field";
+      const l = document.createElement("span");
+      l.className = "history-label";
+      l.textContent = label;
+      const v = document.createElement("span");
+      v.textContent = value;
+      row.append(l, v);
+      return row;
+    };
+
+    const times = document.createElement("div");
+    times.className = "history-times";
+    times.append(field("Started", formatDateTime(entry.startedAt)), field("Ended", formatDateTime(entry.endedAt)));
+    card.append(badge, duration, times);
+    list.appendChild(card);
   });
 
-  table.appendChild(thead);
-  table.appendChild(tbody);
-  return table;
+  return list;
 }
 
 function renderHistoryFilters() {
@@ -443,7 +446,7 @@ function renderHistory() {
     const visibleEntries = expanded ? entries : entries.slice(0, HISTORY_PAGE_SIZE);
 
     block.appendChild(header);
-    block.appendChild(buildHistoryTable(visibleEntries));
+    block.appendChild(buildHistoryList(visibleEntries));
 
     if (entries.length > HISTORY_PAGE_SIZE) {
       const toggleBtn = document.createElement("button");

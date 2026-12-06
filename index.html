@@ -11,7 +11,12 @@
     <header>
       <div class="title-line">
         <h1>Management Tool</h1>
-        <span id="today-summary" class="today-summary" hidden></span>
+        <div class="title-actions">
+          <span id="today-summary" class="today-summary" hidden></span>
+          <button id="sync-btn" class="sync-btn" type="button" aria-label="Sync between devices" title="Sync between devices">
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M17.5 19a4.5 4.5 0 1 0-1.4-8.78A6 6 0 1 0 5.2 15.2 3.5 3.5 0 0 0 6.5 19z"/></svg>
+          </button>
+        </div>
       </div>
       <p class="subtitle">Time your work with timers and plan your week and month with task lists.</p>
     </header>
@@ -64,9 +69,32 @@
     </div>
   </div>
 
+  <dialog id="sync-dialog" class="sync-dialog">
+    <h2>Sync between devices</h2>
+    <p class="sync-note">Your timers history, names, task board and cards are saved in a private GitHub Gist, so your phone and laptop show the same data.</p>
+    <div id="sync-setup">
+      <ol class="sync-steps">
+        <li>Open <a href="https://github.com/settings/tokens/new?scopes=gist&amp;description=Management%20Tool%20sync" target="_blank" rel="noopener">GitHub &rarr; new classic token</a> with only the <b>gist</b> scope.</li>
+        <li>Paste the token below. Do the same on each device.</li>
+      </ol>
+      <input id="sync-token" class="task-input" type="password" placeholder="GitHub token (gist scope)" autocomplete="off" />
+      <div class="editor-actions"><button id="sync-connect" class="primary-btn" type="button">Connect</button></div>
+    </div>
+    <div id="sync-connected" hidden>
+      <p class="sync-note">This device is connected. Changes sync automatically.</p>
+      <div class="editor-actions">
+        <button id="sync-disconnect" class="ghost-btn" type="button">Disconnect</button>
+        <button id="sync-now" class="primary-btn" type="button">Sync now</button>
+      </div>
+    </div>
+    <p id="sync-status" class="sync-status" role="status"></p>
+    <div class="editor-actions"><button id="sync-close" class="ghost-btn" type="button">Close</button></div>
+  </dialog>
+
   <div id="toast" class="toast" hidden></div>
   <audio id="alarm-sound" preload="auto" src="data:audio/wav;base64,UklGRl9vT19XQVZFZm10IBAAAAABAAEAgD4AAIA+AAABAAgAZGF0YQAAAAA=" ></audio>
 
+  <script src="sync.js"></script>
   <script src="app.js"></script>
   <script src="tasks.js"></script>
 </body>

@@ -1344,3 +1344,136 @@ tbody tr:last-child td {
     width: 100%;
   }
 }
+
+/* --- History as stacked cards --- */
+
+.history-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.history-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 14px 16px;
+  background: #10131a;
+  border: 1px solid var(--panel-border);
+  border-radius: 8px;
+}
+
+.history-duration {
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.history-field {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  font-size: 13px;
+}
+
+.history-label {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.history .group-header {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+
+.history-times {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+}
+
+/* --- Sync --- */
+
+.title-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.sync-btn {
+  width: 32px;
+  height: 32px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.sync-btn:hover {
+  color: var(--accent);
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.sync-btn.connected {
+  color: var(--success);
+}
+
+.sync-dialog {
+  width: min(420px, calc(100vw - 32px));
+  background: var(--panel);
+  color: var(--text);
+  border: 1px solid var(--panel-border);
+  border-radius: var(--radius);
+  padding: 20px;
+}
+
+.sync-dialog::backdrop {
+  background: rgba(0, 0, 0, 0.6);
+}
+
+.sync-dialog h2 {
+  margin: 0 0 8px;
+}
+
+.sync-dialog .editor-actions {
+  margin-top: 12px;
+}
+
+.sync-note,
+.sync-steps {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.sync-steps {
+  padding-left: 18px;
+  margin: 8px 0 12px;
+}
+
+.sync-steps a {
+  color: var(--accent);
+}
+
+.sync-status {
+  min-height: 18px;
+  margin: 10px 0 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.sync-status.ok {
+  color: var(--success);
+}
+
+.sync-status.error {
+  color: var(--danger);
+}
