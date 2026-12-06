@@ -4,6 +4,7 @@
 (function () {
   const DATA_KEYS = ["timerapp.history", "timerapp.names", "timerapp.board", "timerapp.goals"];
   const CFG_KEY = "timerapp.sync"; // { token, gistId, updatedAt } - stays on this device
+  const BACKUP_KEY = "timerapp.backups"; // copies of this device's data taken before it was replaced
   const FILE = "management-tool-data.json";
   const API = "https://api.github.com";
 
@@ -63,7 +64,42 @@
     return DATA_KEYS.some((k) => localStorage.getItem(k) !== null);
   }
 
+  // Count what a data set holds, to help recognise the right version when restoring
+  function summarize(data) {
+    const parse = (k) => {
+      try {
+        return JSON.parse(data[k]);
+      } catch (e) {
+        return null;
+      }
+    };
+    const board = parse("timerapp.board") || [];
+    const goals = parse("timerapp.goals") || [];
+    const hist = parse("timerapp.history") || [];
+    const tasks = board.reduce((n, s) => n + s.lists.reduce((m, l) => m + l.tasks.length, 0), 0);
+    const cards = goals.reduce((n, g) => n + g.cards.length, 0);
+    return `${tasks} tasks, ${cards} cards, ${hist.length} timer runs`;
+  }
+
+  // Before this device's data is replaced, keep a copy (last 5) so nothing is lost for good
+  function backupLocal() {
+    if (!hasLocalData()) return;
+    const data = {};
+    DATA_KEYS.forEach((k) => {
+      const v = localStorage.getItem(k);
+      if (v !== null) data[k] = v;
+    });
+    let list = [];
+    try {
+      list = JSON.parse(localStorage.getItem(BACKUP_KEY)) || [];
+    } catch (e) {}
+    if (list.length && JSON.stringify(list[0].data) === JSON.stringify(data)) return;
+    list.unshift({ savedAt: Date.now(), data });
+    rawSet.call(localStorage, BACKUP_KEY, JSON.stringify(list.slice(0, 5)));
+  }
+
   function applySnapshot(snap) {
+    backupLocal();
     applying = true;
     try {
       DATA_KEYS.forEach((k) => {
@@ -152,6 +188,10 @@
         return;
       }
     } else {
+      if (!hasLocalData()) {
+        saveCfg({});
+        throw new Error("This device has no data yet and there is no synced copy. Connect from the device that has your data first.");
+      }
       const cfg = loadCfg();
       cfg.updatedAt = Date.now();
       saveCfg(cfg);
@@ -167,6 +207,42 @@
       saveCfg(cfg);
     }
     setStatus("Connected", "ok");
+  }
+
+  // --- Restore: local backups and earlier versions of the gist ---
+
+  async function listVersions() {
+    const cfg = loadCfg();
+    const items = [];
+    let backups = [];
+    try {
+      backups = JSON.parse(localStorage.getItem(BACKUP_KEY)) || [];
+    } catch (e) {}
+    backups.forEach((b) =>
+      items.push({ label: "Saved on this device before it was replaced", when: b.savedAt, summary: summarize(b.data), data: b.data })
+    );
+    if (cfg.token && cfg.gistId) {
+      const commits = await gh("/gists/" + cfg.gistId + "/commits?per_page=15");
+      for (const c of commits) {
+        try {
+          const gist = await gh("/gists/" + cfg.gistId + "/" + c.version);
+          const file = gist.files && gist.files[FILE];
+          if (!file) continue;
+          const snap = JSON.parse(file.content);
+          items.push({ label: "Earlier synced version", when: Date.parse(c.committed_at), summary: summarize(snap.data), data: snap.data });
+        } catch (e) {}
+      }
+    }
+    return items;
+  }
+
+  async function restore(item) {
+    if (!confirm("Restore this version (" + item.summary + ")? It replaces the data on this device and in your sync.")) return;
+    applySnapshot({ updatedAt: Date.now(), data: item.data });
+    try {
+      await push();
+    } catch (e) {}
+    location.reload();
   }
 
   // --- Dialog ---
@@ -223,6 +299,38 @@
       }
     });
     nowBtn.addEventListener("click", () => pull(true));
+    const restoreBtn = document.getElementById("sync-restore");
+    const versionsEl = document.getElementById("sync-versions");
+    restoreBtn.addEventListener("click", async () => {
+      versionsEl.textContent = "Loading versions…";
+      try {
+        const items = await listVersions();
+        versionsEl.textContent = "";
+        if (!items.length) versionsEl.textContent = "No earlier versions found.";
+        items.forEach((item) => {
+          const row = document.createElement("div");
+          row.className = "sync-version";
+          const text = document.createElement("div");
+          text.innerHTML = "";
+          const a = document.createElement("div");
+          a.className = "sync-version-title";
+          a.textContent = new Date(item.when).toLocaleString([], { dateStyle: "medium", timeStyle: "short" }) + " · " + item.summary;
+          const b = document.createElement("div");
+          b.className = "sync-version-sub";
+          b.textContent = item.label;
+          text.append(a, b);
+          const go = document.createElement("button");
+          go.type = "button";
+          go.className = "ghost-btn";
+          go.textContent = "Restore";
+          go.addEventListener("click", () => restore(item));
+          row.append(text, go);
+          versionsEl.appendChild(row);
+        });
+      } catch (e) {
+        versionsEl.textContent = e.message;
+      }
+    });
     offBtn.addEventListener("click", () => {
       saveCfg({});
       setStatus("");
