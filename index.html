@@ -19,14 +19,23 @@
     <div class="app-layout">
       <aside id="goal-side" class="goal-side"></aside>
       <main class="app-main">
-        <nav class="tabs" role="tablist">
-          <button class="tab active" role="tab" data-tab="tasks" aria-selected="true">Tasks</button>
-          <button class="tab" role="tab" data-tab="timer" aria-selected="false">Timer</button>
-        </nav>
-
+    <div id="view-tasks">
+      <div id="task-board" class="task-board"></div>
+    </div>
+      </main>
+      <aside class="timer-side">
     <div id="view-timer">
 
     <section class="new-timer">
+      <div class="timer-head">
+        <button id="timer-icon" class="timer-icon" type="button" aria-label="Timer" tabindex="-1">
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+        </button>
+        <h2>Timer</h2>
+        <button id="timer-collapse" class="timer-collapse" type="button" aria-label="Minimize timer" aria-expanded="true" title="Minimize">
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M15 3v18"/><path d="m8 9 3 3-3 3"/></svg>
+        </button>
+      </div>
       <div id="quick-names" class="quick-names"></div>
       <div class="duration-row">
         <label for="timer-minutes">Duration (minutes)</label>
@@ -51,10 +60,7 @@
     </section>
     </div>
 
-    <div id="view-tasks" hidden>
-      <div id="task-board" class="task-board"></div>
-    </div>
-      </main>
+      </aside>
     </div>
   </div>
 

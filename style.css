@@ -22,11 +22,11 @@ body {
   background: var(--bg);
   color: var(--text);
   min-height: 100vh;
-  padding: 32px 16px 80px;
+  padding: 32px 40px 80px;
 }
 
 .app {
-  max-width: 1200px;
+  max-width: 1680px;
   margin: 0 auto;
 }
 
@@ -216,9 +216,9 @@ button#start-btn:hover {
 
 .timer-card {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
   padding: 14px 16px;
   background: #10131a;
   border: 1px solid var(--panel-border);
@@ -244,10 +244,13 @@ button#start-btn:hover {
 }
 
 .timer-clock {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 40px;
   font-variant-numeric: tabular-nums;
   font-size: 22px;
   font-weight: 700;
-  margin-left: 12px;
   white-space: nowrap;
 }
 
@@ -277,9 +280,12 @@ button#start-btn:hover {
 
 .timer-actions {
   display: flex;
-  flex-wrap: wrap;
   gap: 8px;
-  margin-left: 12px;
+}
+
+.timer-actions .icon-btn {
+  flex: 1 1 0;
+  min-width: 0;
 }
 
 .icon-btn {
@@ -1060,7 +1066,7 @@ tbody tr:last-child td {
 }
 
 .goal-side {
-  flex: 0 0 280px;
+  flex: 0 0 320px;
   display: flex;
   flex-direction: column;
   gap: 18px;
@@ -1073,6 +1079,15 @@ tbody tr:last-child td {
 .app-main {
   flex: 1;
   min-width: 0;
+}
+
+.timer-side {
+  flex: 0 0 320px;
+  width: 320px;
+}
+
+.goal-side {
+  width: 320px;
 }
 
 .goal-group {
@@ -1182,9 +1197,11 @@ tbody tr:last-child td {
   }
 
   .goal-side,
+  .timer-side,
   .app-main {
     flex: none;
     width: 100%;
+    max-width: none;
   }
 }
 
@@ -1236,4 +1253,94 @@ tbody tr:last-child td {
 
 .add-card-btn svg {
   display: block;
+}
+
+.timer-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.timer-head h2 {
+  margin: 0;
+  margin-right: auto;
+}
+
+.timer-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  margin-right: 8px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--text);
+  cursor: default;
+  flex-shrink: 0;
+}
+
+.timer-collapse {
+  width: 32px;
+  height: 32px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.timer-collapse:hover {
+  color: var(--accent);
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.timer-collapse svg {
+  display: block;
+}
+
+/* Minimized: only the Timer header card remains */
+.timer-side.minimized .new-timer > :not(.timer-head),
+.timer-side.minimized .active-timers,
+.timer-side.minimized .history {
+  display: none;
+}
+
+/* Minimized: a narrow icon-only sidebar */
+.timer-side.minimized {
+  flex-basis: 70px;
+  width: 70px;
+}
+
+.timer-side.minimized .timer-head {
+  justify-content: center;
+}
+
+.timer-side.minimized .timer-head h2,
+.timer-side.minimized .timer-collapse {
+  display: none;
+}
+
+.timer-side.minimized .timer-icon {
+  margin-right: 0;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.timer-side.minimized .timer-icon:hover {
+  color: var(--accent);
+  background: rgba(255, 255, 255, 0.06);
+}
+
+@media (max-width: 800px) {
+  .timer-side.minimized {
+    width: 100%;
+  }
 }

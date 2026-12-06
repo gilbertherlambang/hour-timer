@@ -1,23 +1,5 @@
-// --- Tabs ---
-
 const TASKS_KEY = "timerapp.board";
-const tabButtons = document.querySelectorAll(".tab");
-const views = { timer: document.getElementById("view-timer"), tasks: document.getElementById("view-tasks") };
 const taskBoard = document.getElementById("task-board");
-
-function setTab(name) {
-  tabButtons.forEach((b) => {
-    const on = b.dataset.tab === name;
-    b.classList.toggle("active", on);
-    b.setAttribute("aria-selected", String(on));
-  });
-  Object.entries(views).forEach(([key, el]) => (el.hidden = key !== name));
-  try {
-    localStorage.setItem("timerapp.tab", name);
-  } catch (e) {}
-}
-
-tabButtons.forEach((b) => b.addEventListener("click", () => setTab(b.dataset.tab)));
 
 // --- Task data: lists of tasks, one level of subtasks (parentId) ---
 
@@ -890,7 +872,27 @@ document.addEventListener("click", () => {
 
 renderTasks();
 renderGoals();
+
+// Minimize / expand the whole timer column (Timer, Active Timers and History cards)
+const timerSide = document.querySelector(".timer-side");
+const timerCollapse = document.getElementById("timer-collapse");
+function setTimerMinimized(min) {
+  timerSide.classList.toggle("minimized", min);
+  timerCollapse.setAttribute("aria-expanded", String(!min));
+  timerCollapse.setAttribute("aria-label", min ? "Expand timer" : "Minimize timer");
+  timerCollapse.title = min ? "Expand" : "Minimize";
+  timerIcon.tabIndex = min ? 0 : -1;
+  timerIcon.title = min ? "Open timer" : "";
+  try {
+    localStorage.setItem("timerapp.timerMin", min ? "1" : "0");
+  } catch (e) {}
+}
+timerCollapse.addEventListener("click", () => setTimerMinimized(!timerSide.classList.contains("minimized")));
+// In the icon-only sidebar the clock icon opens the timer again
+const timerIcon = document.getElementById("timer-icon");
+timerIcon.addEventListener("click", () => {
+  if (timerSide.classList.contains("minimized")) setTimerMinimized(false);
+});
 try {
-  const saved = localStorage.getItem("timerapp.tab");
-  if (saved !== "timer") setTab("tasks");
+  if (localStorage.getItem("timerapp.timerMin") === "1") setTimerMinimized(true);
 } catch (e) {}
