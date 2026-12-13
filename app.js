@@ -476,9 +476,6 @@ function renderHistory() {
 
   const groups = groupByName(visibleHistory);
   groups.forEach(([name, entries]) => {
-    const completedCount = entries.filter((e) => e.status === "completed").length;
-    const totalMinutes = entries.reduce((sum, e) => sum + e.durationMinutes, 0);
-
     const block = document.createElement("div");
     block.className = "group-block";
 
@@ -487,11 +484,7 @@ function renderHistory() {
     const title = document.createElement("div");
     title.className = "group-title";
     title.textContent = name;
-    const summary = document.createElement("div");
-    summary.className = "group-summary";
-    summary.textContent = `${entries.length} session${entries.length !== 1 ? "s" : ""} · ${completedCount} completed · ${formatDuration(totalMinutes)} total`;
     header.appendChild(title);
-    header.appendChild(summary);
 
     const expanded = expandedGroups.has(name);
     const visibleEntries = expanded ? entries : entries.slice(0, HISTORY_PAGE_SIZE);

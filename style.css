@@ -1306,8 +1306,7 @@ tbody tr:last-child td {
 
 /* Minimized: only the Timer header card remains */
 .timer-side.minimized .new-timer > :not(.timer-head),
-.timer-side.minimized .active-timers,
-.timer-side.minimized .history {
+.timer-side.minimized .timer-tabs-card {
   display: none;
 }
 
@@ -1539,4 +1538,50 @@ tbody tr:last-child td {
 .history-range {
   font-size: 12px;
   color: var(--muted);
+}
+
+/* --- Active / History tabs below the timer --- */
+
+.side-tabs {
+  display: flex;
+  gap: 4px;
+  border-bottom: 1px solid var(--panel-border);
+  margin-bottom: 16px;
+}
+
+.side-tab {
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 600;
+  padding: 8px 14px;
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+}
+
+.side-tab:hover {
+  color: var(--text);
+}
+
+.side-tab.active {
+  color: var(--accent);
+  border-bottom-color: var(--accent);
+}
+
+.timer-tabs-card [data-pane]:not(.side-tab) {
+  min-height: 120px;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Empty messages sit in the middle of the pane, both ways */
+.timer-tabs-card .empty-state {
+  margin: auto;
+  text-align: center;
+}
+
+.timer-tabs-card [hidden] {
+  display: none !important;
 }

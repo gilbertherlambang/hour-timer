@@ -896,3 +896,24 @@ timerIcon.addEventListener("click", () => {
 try {
   if (localStorage.getItem("timerapp.timerMin") === "1") setTimerMinimized(true);
 } catch (e) {}
+
+// "Active" / "History" tabs under the timer
+(function () {
+  const tabs = document.querySelectorAll(".side-tab");
+  const panes = document.querySelectorAll(".timer-tabs-card [data-pane]:not(.side-tab)");
+  function show(name) {
+    tabs.forEach((t) => {
+      const on = t.dataset.pane === name;
+      t.classList.toggle("active", on);
+      t.setAttribute("aria-selected", String(on));
+    });
+    panes.forEach((p) => (p.hidden = p.dataset.pane !== name));
+    try {
+      localStorage.setItem("timerapp.sideTab", name);
+    } catch (e) {}
+  }
+  tabs.forEach((t) => t.addEventListener("click", () => show(t.dataset.pane)));
+  try {
+    if (localStorage.getItem("timerapp.sideTab") === "history") show("history");
+  } catch (e) {}
+})();

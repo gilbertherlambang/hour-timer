@@ -49,19 +49,22 @@
       <button id="start-btn">Start Timer</button>
     </section>
 
-    <section class="active-timers">
-      <h2>Active Timers</h2>
-      <div id="active-groups" class="groups"></div>
-      <p id="active-empty" class="empty-state">No timers running.</p>
-    </section>
-
-    <section class="history">
-      <div class="history-header">
-        <h2>History</h2>
+    <section class="timer-tabs-card">
+      <div class="side-tabs" role="tablist">
+        <button class="side-tab active" role="tab" data-pane="active" aria-selected="true">Active</button>
+        <button class="side-tab" role="tab" data-pane="history" aria-selected="false">History</button>
       </div>
-      <div id="history-filters" class="filter-tabs"></div>
-      <div id="history-groups" class="groups"></div>
-      <p id="history-empty" class="empty-state">No completed timers yet.</p>
+
+      <div class="active-timers" data-pane="active">
+        <div id="active-groups" class="groups"></div>
+        <p id="active-empty" class="empty-state">No timers running.</p>
+      </div>
+
+      <div class="history" data-pane="history" hidden>
+        <div id="history-filters" class="filter-tabs"></div>
+        <div id="history-groups" class="groups"></div>
+        <p id="history-empty" class="empty-state">No completed timers yet.</p>
+      </div>
     </section>
     </div>
 
