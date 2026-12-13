@@ -1521,3 +1521,22 @@ tbody tr:last-child td {
     padding-right: 20px;
   }
 }
+
+.history-summary-row {
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.history-times-total {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+
+.history-range {
+  font-size: 12px;
+  color: var(--muted);
+}

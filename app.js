@@ -353,6 +353,57 @@ function renderActive() {
   });
 }
 
+// Monday to Sunday of the current week as "7 - 13 Dec" (or "29 Dec - 4 Jan")
+function weekRangeLabel() {
+  const now = new Date();
+  const start = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  start.setDate(start.getDate() - ((start.getDay() + 6) % 7));
+  const end = new Date(start);
+  end.setDate(start.getDate() + 6);
+  const month = (d) => d.toLocaleString("en-US", { month: "short" });
+  if (start.getMonth() === end.getMonth()) return `${start.getDate()} - ${end.getDate()} ${month(end)}`;
+  return `${start.getDate()} ${month(start)} - ${end.getDate()} ${month(end)}`;
+}
+
+// Current month as just its short name, e.g. "Dec"
+function monthRangeLabel() {
+  return new Date().toLocaleString("en-US", { month: "short" });
+}
+
+// "This week" / "This month": one summary card per name. Left shows the unit (1 hr), right how many of that unit
+// were done in total, e.g. 3.5x means 3.5 hr.
+function buildSummaryCard(entries, rangeLabel) {
+  const list = document.createElement("ul");
+  list.className = "history-list";
+  const totalHours = entries.reduce((sum, e) => sum + e.durationMinutes, 0) / 60;
+  const times = Math.round(totalHours * 10) / 10;
+
+  const card = document.createElement("li");
+  card.className = "history-card history-summary-card";
+  const unit = document.createElement("div");
+  unit.className = "history-duration";
+  unit.textContent = "1 hr";
+  const count = document.createElement("div");
+  count.className = "history-times-total";
+  count.textContent = `${times}x`;
+  const row = document.createElement("div");
+  row.className = "history-summary-row";
+  row.append(unit, count);
+
+  const anyCompleted = entries.some((e) => e.status === "completed");
+  const badge = document.createElement("span");
+  badge.className = `status-badge ${anyCompleted ? "status-completed" : "status-stopped"}`;
+  badge.textContent = anyCompleted ? "Completed" : "Stopped early";
+
+  const range = document.createElement("div");
+  range.className = "history-range";
+  range.textContent = rangeLabel;
+
+  card.append(badge, row, range);
+  list.appendChild(card);
+  return list;
+}
+
 // History entries as stacked cards: status, duration, then when it started and ended
 function buildHistoryList(entries) {
   const list = document.createElement("ul");
@@ -446,6 +497,11 @@ function renderHistory() {
     const visibleEntries = expanded ? entries : entries.slice(0, HISTORY_PAGE_SIZE);
 
     block.appendChild(header);
+    if (historyFilter === "week" || historyFilter === "month") {
+      block.appendChild(buildSummaryCard(entries, historyFilter === "week" ? weekRangeLabel() : monthRangeLabel()));
+      historyGroups.appendChild(block);
+      return;
+    }
     block.appendChild(buildHistoryList(visibleEntries));
 
     if (entries.length > HISTORY_PAGE_SIZE) {
