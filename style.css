@@ -229,6 +229,8 @@ button#start-btn:hover {
 .timer-card {
   display: flex;
   flex-direction: column;
+  justify-content: space-between;
+  min-height: 163px;
   align-items: stretch;
   gap: 10px;
   padding: 14px 16px;
@@ -261,7 +263,7 @@ button#start-btn:hover {
   justify-content: center;
   height: 40px;
   font-variant-numeric: tabular-nums;
-  font-size: 22px;
+  font-size: 33px;
   font-weight: 700;
   white-space: nowrap;
 }
@@ -1371,6 +1373,8 @@ tbody tr:last-child td {
 .history-card {
   display: flex;
   flex-direction: column;
+  justify-content: space-between;
+  min-height: 136px;
   align-items: flex-start;
   gap: 8px;
   padding: 14px 16px;
@@ -1380,7 +1384,7 @@ tbody tr:last-child td {
 }
 
 .history-duration {
-  font-size: 18px;
+  font-size: 24px;
   font-weight: 700;
 }
 
@@ -1388,11 +1392,11 @@ tbody tr:last-child td {
   display: flex;
   flex-direction: column;
   gap: 1px;
-  font-size: 13px;
+  font-size: 14px;
 }
 
 .history-label {
-  font-size: 11px;
+  font-size: 14px;
   color: var(--muted);
 }
 
@@ -1542,7 +1546,7 @@ tbody tr:last-child td {
 }
 
 .history-times-total {
-  font-size: 18px;
+  font-size: 24px;
   font-weight: 700;
   color: var(--accent);
   font-variant-numeric: tabular-nums;
@@ -1677,8 +1681,7 @@ tbody tr:last-child td {
   display: none;
 }
 
-.app-layout.focus-mode .timer-tabs-card [data-pane]:not(.side-tab),
-.app-layout.focus-mode .timer-tabs-card [hidden] {
+.app-layout.focus-mode .timer-tabs-card > [data-pane]:not(.side-tab) {
   display: flex !important;
   flex-direction: column;
   background: var(--panel);
