@@ -1660,6 +1660,7 @@ tbody tr:last-child td {
 .app-layout.focus-mode #view-timer {
   display: grid;
   grid-template-columns: 1fr 1fr;
+  grid-template-rows: auto 1fr;
   gap: 20px;
   align-items: start;
   align-content: start;
@@ -1709,6 +1710,7 @@ tbody tr:last-child td {
   }
   .app-layout.focus-mode #view-timer {
     grid-template-columns: 1fr;
+    grid-template-rows: none;
   }
   .app-layout.focus-mode .active-timers,
   .app-layout.focus-mode .history {
