@@ -874,10 +874,11 @@ renderTasks();
 renderGoals();
 
 // Minimize / expand the whole timer column (Timer, Active Timers and History cards)
+const appLayout = document.querySelector(".app-layout");
 const timerSide = document.querySelector(".timer-side");
 const timerCollapse = document.getElementById("timer-collapse");
 function setTimerMinimized(min) {
-  timerSide.classList.toggle("minimized", min);
+  timerSide.classList.toggle("minimized", min && !appLayout.classList.contains("focus-mode"));
   timerCollapse.setAttribute("aria-expanded", String(!min));
   timerCollapse.setAttribute("aria-label", min ? "Expand timer" : "Minimize timer");
   timerCollapse.title = min ? "Expand" : "Minimize";
@@ -915,5 +916,29 @@ try {
   tabs.forEach((t) => t.addEventListener("click", () => show(t.dataset.pane)));
   try {
     if (localStorage.getItem("timerapp.sideTab") === "history") show("history");
+  } catch (e) {}
+})();
+
+// "Tasks" / "Focus" tabs under the page description
+(function () {
+  const tabs = document.querySelectorAll(".view-tab");
+  function showView(name) {
+    const focus = name === "focus";
+    appLayout.classList.toggle("focus-mode", focus);
+    tabs.forEach((t) => {
+      const on = t.dataset.view === name;
+      t.classList.toggle("active", on);
+      t.setAttribute("aria-selected", String(on));
+    });
+    let min = false;
+    try {
+      min = localStorage.getItem("timerapp.timerMin") === "1";
+      localStorage.setItem("timerapp.view", name);
+    } catch (e) {}
+    timerSide.classList.toggle("minimized", min && !focus);
+  }
+  tabs.forEach((t) => t.addEventListener("click", () => showView(t.dataset.view)));
+  try {
+    if (localStorage.getItem("timerapp.view") === "focus") showView("focus");
   } catch (e) {}
 })();
