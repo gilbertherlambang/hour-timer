@@ -173,6 +173,15 @@ function renderQuickNames() {
 
 // --- Timer lifecycle ---
 
+// Only one timer runs at a time: freeze every other running one
+function pauseOthers(id) {
+  activeTimers.forEach((t) => {
+    if (t.id === id || t.paused) return;
+    t.remainingMs = Math.max(0, t.endsAt - Date.now());
+    t.paused = true;
+  });
+}
+
 function startTimer(name, minutes) {
   const now = Date.now();
   const timer = {
@@ -184,6 +193,7 @@ function startTimer(name, minutes) {
     paused: false,
     remainingMs: null,
   };
+  pauseOthers(timer.id);
   activeTimers.push(timer);
   saveActive();
   render();
@@ -204,6 +214,7 @@ function resumeTimer(id) {
   timer.endsAt = Date.now() + timer.remainingMs;
   timer.paused = false;
   timer.remainingMs = null;
+  pauseOthers(timer.id);
   saveActive();
   render();
 }
@@ -541,5 +552,13 @@ startBtn.addEventListener("click", () => {
   minutesInput.value = "60";
 });
 
+// Timers saved as running side by side: keep only the newest one going
+const newestRunning = activeTimers
+  .filter((t) => !t.paused && t.endsAt > Date.now())
+  .sort((a, b) => b.startedAt - a.startedAt)[0];
+if (newestRunning) {
+  pauseOthers(newestRunning.id);
+  saveActive();
+}
 render();
 setInterval(tick, 1000);
