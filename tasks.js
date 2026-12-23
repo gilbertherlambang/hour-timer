@@ -11,7 +11,16 @@ function newSection(name) {
   return { id: uid(), name, collapsed: false, lists: [newList("To do")] };
 }
 
-let sections = loadJSON(TASKS_KEY, null) || [newSection("This month"), newSection("This week")];
+let sections = loadJSON(TASKS_KEY, null) || [newSection("This week"), newSection("This month")];
+// "This week" sits above "This month" (sections are not reorderable, so this is safe to repeat)
+(function () {
+  const w = sections.findIndex((s) => s.name === "This week");
+  const m = sections.findIndex((s) => s.name === "This month");
+  if (w > m && m !== -1) {
+    const [week] = sections.splice(w, 1);
+    sections.splice(m, 0, week);
+  }
+})();
 let editor = null; // { listId, taskId, parentId } while an add/edit form is open
 let openMenuId = null;
 
