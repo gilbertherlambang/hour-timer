@@ -12,7 +12,6 @@ const activeEmpty = document.getElementById("active-empty");
 const historyFilters = document.getElementById("history-filters");
 const historyGroups = document.getElementById("history-groups");
 const historyEmpty = document.getElementById("history-empty");
-const HISTORY_PAGE_SIZE = 3;
 const toast = document.getElementById("toast");
 const alarmSound = document.getElementById("alarm-sound");
 
@@ -381,13 +380,15 @@ function monthRangeLabel() {
   return new Date().toLocaleString("en-US", { month: "short" });
 }
 
-// "This week" / "This month": one summary card per name. Left shows the unit (1 hr), right how many of that unit
-// were done in total, e.g. 3.5x means 3.5 hr.
+// One summary card per name. Left shows the unit (1 hr), right how many of that unit were done in total,
+// e.g. 3.5x means 3.5 hr. "Today" shows when the last session started and ended; "This week" / "This month"
+// show the date range at the top right and when the last session ended.
 function buildSummaryCard(entries, rangeLabel) {
   const list = document.createElement("ul");
   list.className = "history-list";
   const totalHours = entries.reduce((sum, e) => sum + e.durationMinutes, 0) / 60;
   const times = Math.round(totalHours * 10) / 10;
+  const last = entries.reduce((a, b) => (b.endedAt > a.endedAt ? b : a));
 
   const card = document.createElement("li");
   card.className = "history-card history-summary-card";
@@ -406,51 +407,37 @@ function buildSummaryCard(entries, rangeLabel) {
   badge.className = `status-badge ${anyCompleted ? "status-completed" : "status-stopped"}`;
   badge.textContent = anyCompleted ? "Completed" : "Stopped early";
 
-  const range = document.createElement("div");
-  range.className = "history-range";
-  range.textContent = rangeLabel;
+  const top = document.createElement("div");
+  top.className = "history-card-top";
+  top.appendChild(badge);
+  if (rangeLabel) {
+    const range = document.createElement("div");
+    range.className = "history-range";
+    range.textContent = rangeLabel;
+    top.appendChild(range);
+  }
 
-  card.append(badge, row, range);
+  const field = (label, value) => {
+    const f = document.createElement("div");
+    f.className = "history-field";
+    const l = document.createElement("span");
+    l.className = "history-label";
+    l.textContent = label;
+    const v = document.createElement("span");
+    v.textContent = value;
+    f.append(l, v);
+    return f;
+  };
+  const times2 = document.createElement("div");
+  times2.className = "history-times";
+  if (rangeLabel) {
+    times2.append(field("Last ended", formatDateTime(last.endedAt)));
+  } else {
+    times2.append(field("Started", formatDateTime(last.startedAt)), field("Ended", formatDateTime(last.endedAt)));
+  }
+
+  card.append(top, row, times2);
   list.appendChild(card);
-  return list;
-}
-
-// History entries as stacked cards: status, duration, then when it started and ended
-function buildHistoryList(entries) {
-  const list = document.createElement("ul");
-  list.className = "history-list";
-
-  entries.forEach((entry) => {
-    const card = document.createElement("li");
-    card.className = "history-card";
-
-    const badge = document.createElement("span");
-    badge.className = `status-badge ${entry.status === "completed" ? "status-completed" : "status-stopped"}`;
-    badge.textContent = entry.status === "completed" ? "Completed" : "Stopped early";
-
-    const duration = document.createElement("div");
-    duration.className = "history-duration";
-    duration.textContent = formatDuration(entry.durationMinutes);
-
-    const field = (label, value) => {
-      const row = document.createElement("div");
-      row.className = "history-field";
-      const l = document.createElement("span");
-      l.className = "history-label";
-      l.textContent = label;
-      const v = document.createElement("span");
-      v.textContent = value;
-      row.append(l, v);
-      return row;
-    };
-
-    const times = document.createElement("div");
-    times.className = "history-times";
-    times.append(field("Started", formatDateTime(entry.startedAt)), field("Ended", formatDateTime(entry.endedAt)));
-    card.append(badge, duration, times);
-    list.appendChild(card);
-  });
-
   return list;
 }
 
@@ -497,30 +484,9 @@ function renderHistory() {
     title.textContent = name;
     header.appendChild(title);
 
-    const expanded = expandedGroups.has(name);
-    const visibleEntries = expanded ? entries : entries.slice(0, HISTORY_PAGE_SIZE);
-
     block.appendChild(header);
-    if (historyFilter === "week" || historyFilter === "month") {
-      block.appendChild(buildSummaryCard(entries, historyFilter === "week" ? weekRangeLabel() : monthRangeLabel()));
-      historyGroups.appendChild(block);
-      return;
-    }
-    block.appendChild(buildHistoryList(visibleEntries));
-
-    if (entries.length > HISTORY_PAGE_SIZE) {
-      const toggleBtn = document.createElement("button");
-      toggleBtn.type = "button";
-      toggleBtn.className = "see-more-btn";
-      toggleBtn.textContent = expanded ? "Show less" : `See more (${entries.length - HISTORY_PAGE_SIZE})`;
-      toggleBtn.addEventListener("click", () => {
-        if (expanded) expandedGroups.delete(name);
-        else expandedGroups.add(name);
-        renderHistory();
-      });
-      block.appendChild(toggleBtn);
-    }
-
+    const rangeLabel = historyFilter === "week" ? weekRangeLabel() : historyFilter === "month" ? monthRangeLabel() : null;
+    block.appendChild(buildSummaryCard(entries, rangeLabel));
     historyGroups.appendChild(block);
   });
 }
