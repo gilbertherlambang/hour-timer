@@ -1731,3 +1731,11 @@ tbody tr:last-child td {
 .app-layout:not(.focus-mode) .timer-side {
   display: none;
 }
+
+/* Stacked (mobile) layout: This week / This month size to their content, up to 480px, then scroll inside */
+@media (max-width: 800px) {
+  .task-board .board-section {
+    flex: 0 0 auto;
+    max-height: 480px;
+  }
+}
