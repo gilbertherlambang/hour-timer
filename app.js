@@ -519,11 +519,11 @@ startBtn.addEventListener("click", () => {
 });
 
 // Timers saved as running side by side: keep only the newest one going
-const newestRunning = activeTimers
+const runningNow = activeTimers
   .filter((t) => !t.paused && t.endsAt > Date.now())
-  .sort((a, b) => b.startedAt - a.startedAt)[0];
-if (newestRunning) {
-  pauseOthers(newestRunning.id);
+  .sort((a, b) => b.startedAt - a.startedAt);
+if (runningNow.length > 1) {
+  pauseOthers(runningNow[0].id);
   saveActive();
 }
 render();

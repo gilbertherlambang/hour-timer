@@ -1,7 +1,7 @@
 // Account sync through Supabase (email + password).
 // The whole data set is one row per user; the newest change wins.
 (function () {
-  const DATA_KEYS = ["timerapp.history", "timerapp.names", "timerapp.board", "timerapp.goals"];
+  const DATA_KEYS = ["timerapp.active", "timerapp.history", "timerapp.names", "timerapp.board", "timerapp.goals"];
   const CFG_KEY = "timerapp.sync"; // { session, updatedAt } - stays on this device
   const BACKUP_KEY = "timerapp.backups"; // copies of this device's data taken before it was replaced
   const SB_URL = "https://uliggjhfzgyoyayvzpaw.supabase.co";
@@ -78,7 +78,8 @@
       headers: { apikey: SB_KEY, Authorization: "Bearer " + token, "Content-Type": "application/json", ...((options && options.headers) || {}) },
     });
     if (!res.ok) throw new Error("Server error " + res.status);
-    return res.status === 204 ? null : res.json();
+    const text = await res.text();
+    return text ? JSON.parse(text) : null;
   }
 
   function loggedIn() {
@@ -138,7 +139,7 @@
     try {
       DATA_KEYS.forEach((k) => {
         if (snap.data[k] !== undefined) localStorage.setItem(k, snap.data[k]);
-        else localStorage.removeItem(k);
+        else if (k !== "timerapp.active") localStorage.removeItem(k); // older cloud copies had no timers: keep local ones
       });
     } finally {
       applying = false;
@@ -358,6 +359,10 @@
 
     refresh();
     if (loggedIn()) pull(false);
+    // Pick up changes made on another device (a started, paused or finished timer) while this page stays open
+    setInterval(() => {
+      if (document.visibilityState === "visible" && loggedIn()) pull(false);
+    }, 15000);
     document.addEventListener("visibilitychange", () => {
       if (document.visibilityState === "visible") pull(false);
     });
