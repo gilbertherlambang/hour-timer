@@ -29,8 +29,8 @@ function saveTasks() {
 }
 
 // New top-level tasks go to the top of the list; subtasks are added after their siblings
-function addTask(list, title, notes, parentId, today, pending) {
-  const task = { id: uid(), title, notes, today: !!today, pending: !!pending, done: false, parentId: parentId || null, createdAt: Date.now() };
+function addTask(list, title, notes, parentId, today, pending, soon) {
+  const task = { id: uid(), title, notes, today: !!today, pending: !!pending, soon: !!soon, done: false, parentId: parentId || null, createdAt: Date.now() };
   if (parentId) list.tasks.push(task);
   else list.tasks.unshift(task);
 }
@@ -39,6 +39,13 @@ function fireIcon() {
   const span = el("span", "fire-icon");
   span.innerHTML =
     '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>';
+  return span;
+}
+
+function boltIcon() {
+  const span = el("span", "fire-icon");
+  span.innerHTML =
+    '<svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>';
   return span;
 }
 
@@ -180,17 +187,18 @@ function buildEditor(list, task, parentId) {
     toggles.push(b);
     return b;
   };
-  let status = task && task.today ? "today" : task && task.pending ? "pending" : null;
+  let status = task && task.today ? "today" : task && task.soon ? "soon" : task && task.pending ? "pending" : null;
   const sync = () =>
     toggles.forEach((b) => {
       b.classList.toggle("on", status === b.dataset.key);
       b.setAttribute("aria-pressed", String(status === b.dataset.key));
     });
   const fire = statusToggle("today", "Due today", fireIcon, "today");
+  const bolt = statusToggle("soon", "Soon", boltIcon, "soon");
   const clock = statusToggle("pending", "Pending", clockIcon, "pending");
   sync();
   const statusBox = el("div", "editor-status");
-  statusBox.append(fire, clock);
+  statusBox.append(fire, bolt, clock);
   actions.prepend(statusBox);
   const titleRow = title;
   form.append(titleRow, notes, actions);
@@ -215,8 +223,9 @@ function buildEditor(list, task, parentId) {
       task.notes = notes.value.trim();
       task.today = status === "today";
       task.pending = status === "pending";
+      task.soon = status === "soon";
     } else {
-      addTask(list, t, notes.value.trim(), parentId, status === "today", status === "pending");
+      addTask(list, t, notes.value.trim(), parentId, status === "today", status === "pending", status === "soon");
     }
     saveTasks();
     editor = null;
@@ -252,6 +261,7 @@ function buildTaskRow(list, task) {
   if (!task.done) {
     [
       ["today", "due today", "Today", fireIcon],
+      ["soon", "soon", "Soon", boltIcon],
       ["pending", "pending", "Pending", clockIcon],
     ].forEach(([key, what, text, icon]) => {
       const btn = el("button", "fire-btn " + key + (task[key] ? " on" : ""));
@@ -265,13 +275,14 @@ function buildTaskRow(list, task) {
         const next = !task[key];
         task.today = false;
         task.pending = false;
+        task.soon = false;
         task[key] = next;
         saveTasks();
         renderTasks();
       });
       status.appendChild(btn);
     });
-    if (task.today || task.pending) status.classList.add("has-status");
+    if (task.today || task.pending || task.soon) status.classList.add("has-status");
   }
   if (!task.parentId && !task.done) {
     actions.appendChild(

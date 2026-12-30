@@ -849,6 +849,10 @@ tbody tr:last-child td {
   color: #6ea8fe;
 }
 
+.editor-status .fire-btn.soon.on:hover {
+  color: #ef4444;
+}
+
 .editor-status .fire-btn.today.on:hover {
   color: #f5c542;
 }
@@ -1046,6 +1050,11 @@ tbody tr:last-child td {
   color: #6ea8fe;
 }
 
+.fire-btn.soon:hover,
+.fire-btn.soon.on {
+  color: #ef4444;
+}
+
 .title-row {
   display: flex;
   align-items: center;
@@ -1063,7 +1072,8 @@ tbody tr:last-child td {
 
 /* In the form the icon must read as on/off even while the pointer is still over it */
 .title-row .fire-btn:not(.on):hover,
-.title-row .fire-btn.pending:not(.on):hover {
+.title-row .fire-btn.pending:not(.on):hover,
+.title-row .fire-btn.soon:not(.on):hover {
   color: var(--muted);
 }
 
