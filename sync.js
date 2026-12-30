@@ -1,12 +1,11 @@
-// Sync between devices through a private GitHub Gist.
-// Each device keeps its own GitHub token (classic token, "gist" scope only) in its browser.
-// The whole data set is one JSON file; the newest change wins.
+// Account sync through Supabase (email + password).
+// The whole data set is one row per user; the newest change wins.
 (function () {
   const DATA_KEYS = ["timerapp.history", "timerapp.names", "timerapp.board", "timerapp.goals"];
-  const CFG_KEY = "timerapp.sync"; // { token, gistId, updatedAt } - stays on this device
+  const CFG_KEY = "timerapp.sync"; // { session, updatedAt } - stays on this device
   const BACKUP_KEY = "timerapp.backups"; // copies of this device's data taken before it was replaced
-  const FILE = "management-tool-data.json";
-  const API = "https://api.github.com";
+  const SB_URL = "https://uliggjhfzgyoyayvzpaw.supabase.co";
+  const SB_KEY = "sb_publishable_Kw_SS2CfrpV-_xJSywqqSg_6QXm1wB9"; // public by design; row-level security protects the data
 
   const rawSet = Storage.prototype.setItem;
   let applying = false;
@@ -31,24 +30,59 @@
       const cfg = loadCfg();
       cfg.updatedAt = Date.now();
       saveCfg(cfg);
-      if (cfg.token && cfg.gistId) schedulePush();
+      if (cfg.session) schedulePush();
     }
   };
 
-  async function gh(path, options) {
-    const cfg = loadCfg();
-    const res = await fetch(API + path, {
-      ...options,
-      headers: {
-        Accept: "application/vnd.github+json",
-        Authorization: "Bearer " + cfg.token,
-        "Content-Type": "application/json",
-      },
+  async function authCall(path, body) {
+    const res = await fetch(SB_URL + "/auth/v1" + path, {
+      method: "POST",
+      headers: { apikey: SB_KEY, "Content-Type": "application/json" },
+      body: JSON.stringify(body),
     });
-    if (res.status === 401) throw new Error("GitHub rejected the token (401). Check that it is a classic token with the gist scope.");
-    if (res.status === 403) throw new Error("GitHub refused the request (403). The token may lack the gist scope, or the rate limit was hit.");
-    if (!res.ok) throw new Error("GitHub error " + res.status);
-    return res.json();
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(json.msg || json.error_description || json.message || "Login failed (" + res.status + ")");
+    return json;
+  }
+
+  function storeSession(json) {
+    const cfg = loadCfg();
+    cfg.session = {
+      access_token: json.access_token,
+      refresh_token: json.refresh_token,
+      expires_at: Date.now() + (json.expires_in || 3600) * 1000 - 60000,
+      user: { id: json.user.id, email: json.user.email },
+    };
+    saveCfg(cfg);
+  }
+
+  async function validToken() {
+    const s = loadCfg().session;
+    if (!s) throw new Error("Not logged in.");
+    if (Date.now() < s.expires_at) return s.access_token;
+    try {
+      storeSession(await authCall("/token?grant_type=refresh_token", { refresh_token: s.refresh_token }));
+    } catch (e) {
+      const cfg = loadCfg();
+      delete cfg.session;
+      saveCfg(cfg);
+      throw new Error("Session expired. Please log in again.");
+    }
+    return loadCfg().session.access_token;
+  }
+
+  async function db(path, options) {
+    const token = await validToken();
+    const res = await fetch(SB_URL + "/rest/v1/" + path, {
+      ...options,
+      headers: { apikey: SB_KEY, Authorization: "Bearer " + token, "Content-Type": "application/json", ...((options && options.headers) || {}) },
+    });
+    if (!res.ok) throw new Error("Server error " + res.status);
+    return res.status === 204 ? null : res.json();
+  }
+
+  function loggedIn() {
+    return !!loadCfg().session;
   }
 
   function snapshot() {
@@ -114,26 +148,21 @@
     saveCfg(cfg);
   }
 
-  async function readGist(id) {
-    const gist = await gh("/gists/" + id);
-    const file = gist.files && gist.files[FILE];
-    if (!file) return null;
-    let text = file.content;
-    if (file.truncated && file.raw_url) text = await (await fetch(file.raw_url)).text();
-    return JSON.parse(text);
-  }
-
-  async function findGist() {
-    const list = await gh("/gists?per_page=100");
-    const found = list.find((g) => g.files && g.files[FILE]);
-    return found ? found.id : null;
+  async function readRemote() {
+    const uid = loadCfg().session.user.id;
+    const rows = await db("user_data?select=data,updated_at&user_id=eq." + uid);
+    return rows && rows[0] ? { updatedAt: Number(rows[0].updated_at), data: rows[0].data } : null;
   }
 
   async function push() {
     const cfg = loadCfg();
-    if (!cfg.token || !cfg.gistId) return;
-    const body = JSON.stringify({ files: { [FILE]: { content: JSON.stringify(snapshot()) } } });
-    await gh("/gists/" + cfg.gistId, { method: "PATCH", body });
+    if (!cfg.session) return;
+    const snap = snapshot();
+    await db("user_data?on_conflict=user_id", {
+      method: "POST",
+      headers: { Prefer: "resolution=merge-duplicates,return=minimal" },
+      body: JSON.stringify({ user_id: cfg.session.user.id, data: snap.data, updated_at: snap.updatedAt }),
+    });
   }
 
   function schedulePush() {
@@ -152,16 +181,18 @@
   // Pull; if the cloud copy is newer than this device's, take it and reload the page
   async function pull(manual) {
     const cfg = loadCfg();
-    if (!cfg.token || !cfg.gistId || busy) return;
+    if (!cfg.session || busy) return;
     busy = true;
     try {
-      const remote = await readGist(cfg.gistId);
+      const remote = await readRemote();
       if (remote && remote.updatedAt > (cfg.updatedAt || 0)) {
         applySnapshot(remote);
         location.reload();
         return;
       }
-      if (manual && remote && remote.updatedAt < (cfg.updatedAt || 0)) await push();
+      if (!remote || remote.updatedAt < (cfg.updatedAt || 0)) {
+        if (manual || !remote) await push();
+      }
       setStatus("Synced " + new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }), "ok");
     } catch (e) {
       setStatus(e.message, "error");
@@ -170,49 +201,35 @@
     }
   }
 
-  async function connect(token) {
-    saveCfg({ token, gistId: null, updatedAt: loadCfg().updatedAt || 0 });
-    const existing = await findGist();
-    if (existing) {
-      const remote = await readGist(existing);
-      if (remote && hasLocalData() && !confirm("Found synced data in your GitHub. Replace the data on this device with it?")) {
-        saveCfg({});
-        return;
+  // After logging in: take the account's data, or upload this device's data if the account is empty
+  async function afterLogin() {
+    const remote = await readRemote();
+    if (remote) {
+      if (hasLocalData() && !confirm("Your account already has saved data. Replace the data on this device with it? (A backup of this device's data is kept.)")) {
+        await logout();
+        return false;
       }
-      const cfg = loadCfg();
-      cfg.gistId = existing;
-      saveCfg(cfg);
-      if (remote) {
-        applySnapshot(remote);
-        location.reload();
-        return;
-      }
-    } else {
-      if (!hasLocalData()) {
-        saveCfg({});
-        throw new Error("This device has no data yet and there is no synced copy. Connect from the device that has your data first.");
-      }
-      const cfg = loadCfg();
-      cfg.updatedAt = Date.now();
-      saveCfg(cfg);
-      const gist = await gh("/gists", {
-        method: "POST",
-        body: JSON.stringify({
-          description: "Management Tool data (private)",
-          public: false,
-          files: { [FILE]: { content: JSON.stringify(snapshot()) } },
-        }),
-      });
-      cfg.gistId = gist.id;
-      saveCfg(cfg);
+      applySnapshot(remote);
+      location.reload();
+      return true;
     }
-    setStatus("Connected", "ok");
+    const cfg = loadCfg();
+    cfg.updatedAt = Date.now();
+    saveCfg(cfg);
+    if (hasLocalData()) await push();
+    setStatus("Logged in", "ok");
+    return true;
   }
 
-  // --- Restore: local backups and earlier versions of the gist ---
+  async function logout() {
+    const cfg = loadCfg();
+    delete cfg.session;
+    saveCfg(cfg);
+  }
+
+  // --- Restore: backups kept on this device ---
 
   async function listVersions() {
-    const cfg = loadCfg();
     const items = [];
     let backups = [];
     try {
@@ -221,23 +238,11 @@
     backups.forEach((b) =>
       items.push({ label: "Saved on this device before it was replaced", when: b.savedAt, summary: summarize(b.data), data: b.data })
     );
-    if (cfg.token && cfg.gistId) {
-      const commits = await gh("/gists/" + cfg.gistId + "/commits?per_page=15");
-      for (const c of commits) {
-        try {
-          const gist = await gh("/gists/" + cfg.gistId + "/" + c.version);
-          const file = gist.files && gist.files[FILE];
-          if (!file) continue;
-          const snap = JSON.parse(file.content);
-          items.push({ label: "Earlier synced version", when: Date.parse(c.committed_at), summary: summarize(snap.data), data: snap.data });
-        } catch (e) {}
-      }
-    }
     return items;
   }
 
   async function restore(item) {
-    if (!confirm("Restore this version (" + item.summary + ")? It replaces the data on this device and in your sync.")) return;
+    if (!confirm("Restore this version (" + item.summary + ")? It replaces the data on this device and in your account.")) return;
     applySnapshot({ updatedAt: Date.now(), data: item.data });
     try {
       await push();
@@ -254,7 +259,7 @@
       statusEl.className = "sync-status" + (kind ? " " + kind : "");
     }
     const btn = document.getElementById("sync-btn");
-    if (btn) btn.classList.toggle("connected", !!(loadCfg().token && loadCfg().gistId));
+    if (btn) btn.classList.toggle("connected", loggedIn());
   }
 
   function init() {
@@ -262,8 +267,11 @@
     const btn = document.getElementById("sync-btn");
     if (!dialog || !btn) return;
     statusEl = document.getElementById("sync-status");
-    const tokenInput = document.getElementById("sync-token");
-    const connectBtn = document.getElementById("sync-connect");
+    const emailInput = document.getElementById("sync-email");
+    const passInput = document.getElementById("sync-password");
+    const loginBtn = document.getElementById("sync-login");
+    const signupBtn = document.getElementById("sync-signup");
+    const userEl = document.getElementById("sync-user");
     const nowBtn = document.getElementById("sync-now");
     const offBtn = document.getElementById("sync-disconnect");
     const closeBtn = document.getElementById("sync-close");
@@ -271,10 +279,12 @@
     const connectedBox = document.getElementById("sync-connected");
 
     function refresh() {
-      const on = !!(loadCfg().token && loadCfg().gistId);
+      const on = loggedIn();
+      if (on) userEl.textContent = loadCfg().session.user.email;
       setupBox.hidden = on;
       connectedBox.hidden = !on;
       btn.classList.toggle("connected", on);
+      btn.title = on ? "Account: " + loadCfg().session.user.email : "Account (log in)";
     }
 
     btn.addEventListener("click", () => {
@@ -282,21 +292,30 @@
       dialog.showModal();
     });
     closeBtn.addEventListener("click", () => dialog.close());
-    connectBtn.addEventListener("click", async () => {
-      const token = tokenInput.value.trim();
-      if (!token) return setStatus("Paste a GitHub token first.", "error");
-      connectBtn.disabled = true;
-      setStatus("Connecting…");
+    async function authenticate(mode) {
+      const email = emailInput.value.trim();
+      const password = passInput.value;
+      if (!email || !password) return setStatus("Enter your email and password.", "error");
+      if (mode === "signup" && password.length < 6) return setStatus("Use a password of at least 6 characters.", "error");
+      loginBtn.disabled = signupBtn.disabled = true;
+      setStatus(mode === "signup" ? "Creating account…" : "Logging in…");
       try {
-        await connect(token);
-        tokenInput.value = "";
+        const json = await authCall(mode === "signup" ? "/signup" : "/token?grant_type=password", { email, password });
+        if (!json.access_token) throw new Error("Account created. Confirm the email we sent you, then log in.");
+        storeSession(json);
+        passInput.value = "";
+        await afterLogin();
       } catch (e) {
-        saveCfg({});
         setStatus(e.message, "error");
       } finally {
-        connectBtn.disabled = false;
+        loginBtn.disabled = signupBtn.disabled = false;
         refresh();
       }
+    }
+    loginBtn.addEventListener("click", () => authenticate("login"));
+    signupBtn.addEventListener("click", () => authenticate("signup"));
+    passInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") authenticate("login");
     });
     nowBtn.addEventListener("click", () => pull(true));
     const restoreBtn = document.getElementById("sync-restore");
@@ -331,14 +350,14 @@
         versionsEl.textContent = e.message;
       }
     });
-    offBtn.addEventListener("click", () => {
-      saveCfg({});
+    offBtn.addEventListener("click", async () => {
+      await logout();
       setStatus("");
       refresh();
     });
 
     refresh();
-    if (loadCfg().token) pull(false);
+    if (loggedIn()) pull(false);
     document.addEventListener("visibilitychange", () => {
       if (document.visibilityState === "visible") pull(false);
     });

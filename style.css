@@ -1439,7 +1439,7 @@ tbody tr:last-child td {
 }
 
 .sync-btn.connected {
-  color: var(--success);
+  color: var(--muted);
 }
 
 .sync-dialog {

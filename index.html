@@ -13,8 +13,8 @@
         <h1>Management Tool</h1>
         <div class="title-actions">
           <span id="today-summary" class="today-summary" hidden></span>
-          <button id="sync-btn" class="sync-btn" type="button" aria-label="Sync between devices" title="Sync between devices">
-            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M17.5 19a4.5 4.5 0 1 0-1.4-8.78A6 6 0 1 0 5.2 15.2 3.5 3.5 0 0 0 6.5 19z"/></svg>
+          <button id="sync-btn" class="sync-btn" type="button" aria-label="Account" title="Account (log in)">
+            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
           </button>
         </div>
       </div>
@@ -38,7 +38,7 @@
     <section class="new-timer">
       <div class="timer-head">
         <button id="timer-icon" class="timer-icon" type="button" aria-label="Timer" tabindex="-1">
-          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+          <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
         </button>
         <h2>Timer</h2>
         <button id="timer-collapse" class="timer-collapse" type="button" aria-label="Minimize timer" aria-expanded="true" title="Minimize">
@@ -77,20 +77,20 @@
   </div>
 
   <dialog id="sync-dialog" class="sync-dialog">
-    <h2>Sync between devices</h2>
-    <p class="sync-note">Your timers history, names, task board and cards are saved in a private GitHub Gist, so your phone and laptop show the same data.</p>
+    <h2>Account</h2>
+    <p class="sync-note">Log in to keep your timers history, names, task board and cards in your account, so every browser and device shows the same data.</p>
     <div id="sync-setup">
-      <ol class="sync-steps">
-        <li>Open <a href="https://github.com/settings/tokens/new?scopes=gist&amp;description=Management%20Tool%20sync" target="_blank" rel="noopener">GitHub &rarr; new classic token</a> with only the <b>gist</b> scope.</li>
-        <li>Paste the token below. Do the same on each device.</li>
-      </ol>
-      <input id="sync-token" class="task-input" type="password" placeholder="GitHub token (gist scope)" autocomplete="off" />
-      <div class="editor-actions"><button id="sync-connect" class="primary-btn" type="button">Connect</button></div>
+      <input id="sync-email" class="task-input" type="email" placeholder="Email" autocomplete="email" />
+      <input id="sync-password" class="task-input" type="password" placeholder="Password (min. 6 characters)" autocomplete="current-password" />
+      <div class="editor-actions">
+        <button id="sync-signup" class="ghost-btn" type="button">Sign up</button>
+        <button id="sync-login" class="primary-btn" type="button">Log in</button>
+      </div>
     </div>
     <div id="sync-connected" hidden>
-      <p class="sync-note">This device is connected. Changes sync automatically.</p>
+      <p class="sync-note">Logged in as <b id="sync-user"></b>. Changes sync automatically.</p>
       <div class="editor-actions">
-        <button id="sync-disconnect" class="ghost-btn" type="button">Disconnect</button>
+        <button id="sync-disconnect" class="ghost-btn" type="button">Log out</button>
         <button id="sync-now" class="primary-btn" type="button">Sync now</button>
       </div>
       <div class="sync-restore-box">
