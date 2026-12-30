@@ -18,6 +18,45 @@ const alarmSound = document.getElementById("alarm-sound");
 let activeTimers = loadJSON(STORAGE_KEYS.active, []);
 let history = loadJSON(STORAGE_KEYS.history, []);
 let savedNames = loadJSON(STORAGE_KEYS.names, ["BB", "Hellodev"]);
+
+// "Personal" is merged into "Other" (names, running timers and history). Runs once; later loads change nothing.
+(function mergePersonalIntoOther() {
+  const isPersonal = (n) => typeof n === "string" && n.trim().toLowerCase() === "personal";
+  const isOther = (n) => typeof n === "string" && n.trim().toLowerCase() === "other";
+  let changedNames = false;
+  let changedActive = false;
+  let changedHistory = false;
+  if (savedNames.some(isPersonal)) {
+    const hadOther = savedNames.some(isOther);
+    const merged = [];
+    savedNames.forEach((n) => {
+      if (isPersonal(n)) {
+        if (hadOther || merged.includes("Other")) return;
+        merged.push("Other");
+      } else if (!merged.includes(n)) {
+        merged.push(n);
+      }
+    });
+    savedNames = merged;
+    changedNames = true;
+  }
+  activeTimers.forEach((t) => {
+    if (isPersonal(t.name)) {
+      t.name = "Other";
+      changedActive = true;
+    }
+  });
+  history.forEach((e) => {
+    if (isPersonal(e.name)) {
+      e.name = "Other";
+      changedHistory = true;
+    }
+  });
+  if (changedNames) localStorage.setItem(STORAGE_KEYS.names, JSON.stringify(savedNames));
+  if (changedActive) localStorage.setItem(STORAGE_KEYS.active, JSON.stringify(activeTimers));
+  if (changedHistory) localStorage.setItem(STORAGE_KEYS.history, JSON.stringify(history));
+})();
+
 let selectedName = savedNames[0] || null;
 let historyFilter = "today";
 let expandedGroups = new Set();
