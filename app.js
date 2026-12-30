@@ -506,7 +506,8 @@ function renderHistory() {
   renderHistoryFilters();
 
   historyGroups.innerHTML = "";
-  const visibleHistory = history.filter((e) => HISTORY_FILTERS[historyFilter](e.startedAt));
+  // Stopped sessions are not done sessions: they stay saved but are not counted
+  const visibleHistory = history.filter((e) => e.status === "completed" && HISTORY_FILTERS[historyFilter](e.startedAt));
   historyEmpty.hidden = visibleHistory.length > 0;
   historyEmpty.textContent =
     history.length > 0 ? `No timers ${HISTORY_EMPTY[historyFilter]} yet.` : "No completed timers yet.";
