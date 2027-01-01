@@ -119,21 +119,41 @@ function isToday(ts) {
   );
 }
 
-function isThisWeek(ts) {
+// Monday 00:00 of this week, shifted by whole weeks (-1 = last week, 1 = next week)
+function weekStart(offset) {
   const now = new Date();
-  const start = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  start.setDate(start.getDate() - ((start.getDay() + 6) % 7)); // week starts Monday
-  return ts >= start.getTime();
+  return new Date(now.getFullYear(), now.getMonth(), now.getDate() - ((now.getDay() + 6) % 7) + offset * 7);
 }
 
-function isThisMonth(ts) {
-  const d = new Date(ts);
+// First day of this month, shifted by whole months (-1 = last month)
+function monthStart(offset) {
   const now = new Date();
-  return d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth();
+  return new Date(now.getFullYear(), now.getMonth() + offset, 1);
 }
 
-const HISTORY_FILTERS = { today: isToday, week: isThisWeek, month: isThisMonth };
-const HISTORY_EMPTY = { today: "today", week: "this week", month: "this month" };
+const inWeek = (offset) => (ts) => ts >= weekStart(offset).getTime() && ts < weekStart(offset + 1).getTime();
+const inMonth = (offset) => (ts) => ts >= monthStart(offset).getTime() && ts < monthStart(offset + 1).getTime();
+
+const HISTORY_FILTERS = {
+  today: isToday,
+  week: inWeek(0),
+  lastWeek: inWeek(-1),
+  month: inMonth(0),
+  lastMonth: inMonth(-1),
+};
+const HISTORY_EMPTY = {
+  today: "today yet",
+  week: "this week yet",
+  lastWeek: "last week",
+  month: "this month yet",
+  lastMonth: "last month",
+};
+const HISTORY_RANGE_LABELS = {
+  week: () => weekRangeLabel(0),
+  lastWeek: () => weekRangeLabel(-1),
+  month: () => monthRangeLabel(0),
+  lastMonth: () => monthRangeLabel(-1),
+};
 
 function formatDuration(minutes) {
   const rounded = Math.round(minutes);
@@ -402,11 +422,9 @@ function renderActive() {
   });
 }
 
-// Monday to Sunday of the current week as "7 - 13 Dec" (or "29 Dec - 4 Jan")
-function weekRangeLabel() {
-  const now = new Date();
-  const start = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  start.setDate(start.getDate() - ((start.getDay() + 6) % 7));
+// Monday to Sunday of a week (0 = this week, -1 = last week) as "7 - 13 Dec" (or "29 Dec - 4 Jan")
+function weekRangeLabel(offset) {
+  const start = weekStart(offset);
   const end = new Date(start);
   end.setDate(start.getDate() + 6);
   const month = (d) => d.toLocaleString("en-US", { month: "short" });
@@ -414,13 +432,13 @@ function weekRangeLabel() {
   return `${start.getDate()} ${month(start)} - ${end.getDate()} ${month(end)}`;
 }
 
-// Current month as just its short name, e.g. "Dec"
-function monthRangeLabel() {
-  return new Date().toLocaleString("en-US", { month: "short" });
+// A month (0 = this month, -1 = last month) as just its short name, e.g. "Dec"
+function monthRangeLabel(offset) {
+  return monthStart(offset).toLocaleString("en-US", { month: "short" });
 }
 
 // One summary card per name. Left shows the unit (1 hr), right how many of that unit were done in total,
-// e.g. 3.5x means 3.5 hr. "Today" shows when the last session started and ended; "This week" / "This month"
+// e.g. 3.5x means 3.5 hr. "Today" shows when the last session started and ended; the week and month filters
 // show the date range at the top right and when the last session ended.
 function buildSummaryCard(entries, rangeLabel) {
   const list = document.createElement("ul");
@@ -485,7 +503,9 @@ function renderHistoryFilters() {
   [
     ["today", "Today"],
     ["week", "This week"],
+    ["lastWeek", "Last week"],
     ["month", "This month"],
+    ["lastMonth", "Last month"],
   ].forEach(([value, label]) => {
     const tab = document.createElement("button");
     tab.type = "button";
@@ -510,7 +530,7 @@ function renderHistory() {
   const visibleHistory = history.filter((e) => e.status === "completed" && HISTORY_FILTERS[historyFilter](e.startedAt));
   historyEmpty.hidden = visibleHistory.length > 0;
   historyEmpty.textContent =
-    history.length > 0 ? `No timers ${HISTORY_EMPTY[historyFilter]} yet.` : "No completed timers yet.";
+    history.length > 0 ? `No timers ${HISTORY_EMPTY[historyFilter]}.` : "No completed timers yet.";
 
   const groups = groupByName(visibleHistory);
   groups.forEach(([name, entries]) => {
@@ -525,7 +545,7 @@ function renderHistory() {
     header.appendChild(title);
 
     block.appendChild(header);
-    const rangeLabel = historyFilter === "week" ? weekRangeLabel() : historyFilter === "month" ? monthRangeLabel() : null;
+    const rangeLabel = HISTORY_RANGE_LABELS[historyFilter] ? HISTORY_RANGE_LABELS[historyFilter]() : null;
     block.appendChild(buildSummaryCard(entries, rangeLabel));
     historyGroups.appendChild(block);
   });
