@@ -852,11 +852,11 @@ tbody tr:last-child td {
 }
 
 .editor-status .fire-btn.soon.on:hover {
-  color: #ef4444;
+  color: #f5c542;
 }
 
 .editor-status .fire-btn.today.on:hover {
-  color: #f5c542;
+  color: #ef4444;
 }
 
 .completed-toggle {
@@ -993,6 +993,12 @@ tbody tr:last-child td {
   display: block;
 }
 
+/* Icons drawn as solid shapes instead of outlines */
+.fire-icon.filled svg {
+  fill: currentColor;
+  stroke: none;
+}
+
 .task-status {
   display: none;
   gap: 6px;
@@ -1040,11 +1046,11 @@ tbody tr:last-child td {
 
 .fire-btn:hover {
   background: rgba(255, 255, 255, 0.08);
-  color: #f5c542;
+  color: #ef4444;
 }
 
 .fire-btn.on {
-  color: #f5c542;
+  color: #ef4444;
 }
 
 .fire-btn.pending:hover,
@@ -1054,7 +1060,7 @@ tbody tr:last-child td {
 
 .fire-btn.soon:hover,
 .fire-btn.soon.on {
-  color: #ef4444;
+  color: #f5c542;
 }
 
 .title-row {

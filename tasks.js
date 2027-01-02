@@ -42,10 +42,11 @@ function fireIcon() {
   return span;
 }
 
-function boltIcon() {
-  const span = el("span", "fire-icon");
+// "Cooking" status. Its saved key is still "soon" (its first name), so tasks marked earlier keep it
+function potIcon() {
+  const span = el("span", "fire-icon filled");
   span.innerHTML =
-    '<svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>';
+    '<svg viewBox="0 0 256 256" aria-hidden="true"><path d="M88,48V16a8,8,0,0,1,16,0V48a8,8,0,0,1-16,0Zm40,8a8,8,0,0,0,8-8V16a8,8,0,0,0-16,0V48A8,8,0,0,0,128,56Zm32,0a8,8,0,0,0,8-8V16a8,8,0,0,0-16,0V48A8,8,0,0,0,160,56Zm92.8,46.4L224,124v60a32,32,0,0,1-32,32H64a32,32,0,0,1-32-32V124L3.2,102.4a8,8,0,0,1,9.6-12.8L32,104V80a8,8,0,0,1,8-8H216a8,8,0,0,1,8,8v24l19.2-14.4a8,8,0,0,1,9.6,12.8ZM208,88H48v96a16,16,0,0,0,16,16H192a16,16,0,0,0,16-16Z"/></svg>';
   return span;
 }
 
@@ -194,11 +195,11 @@ function buildEditor(list, task, parentId) {
       b.setAttribute("aria-pressed", String(status === b.dataset.key));
     });
   const fire = statusToggle("today", "Due today", fireIcon, "today");
-  const bolt = statusToggle("soon", "Soon", boltIcon, "soon");
+  const pot = statusToggle("soon", "Cooking", potIcon, "soon");
   const clock = statusToggle("pending", "Pending", clockIcon, "pending");
   sync();
   const statusBox = el("div", "editor-status");
-  statusBox.append(fire, bolt, clock);
+  statusBox.append(fire, pot, clock);
   actions.prepend(statusBox);
   const titleRow = title;
   form.append(titleRow, notes, actions);
@@ -261,7 +262,7 @@ function buildTaskRow(list, task) {
   if (!task.done) {
     [
       ["today", "due today", "Today", fireIcon],
-      ["soon", "soon", "Soon", boltIcon],
+      ["soon", "cooking", "Cooking", potIcon],
       ["pending", "pending", "Pending", clockIcon],
     ].forEach(([key, what, text, icon]) => {
       const btn = el("button", "fire-btn " + key + (task[key] ? " on" : ""));
